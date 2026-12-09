@@ -31,6 +31,14 @@ Why QR codes: Competition Manual rule **E301** bans teams from running their own
   scout side uses the hub's schedule directly. Scout during the match, then switch to Hub
   between matches to scan the other scouts.
 
+- **Coach** (any phone or tablet, for the drive coach or strategy lead): a read-only copy of
+  the hub's data for review, with the same **Teams** rankings and team detail and a
+  **Matches** grid, but no scouting or schedule editing. To refresh it, open **Data → Send
+  to coach** on the hub and scan the codes on the coach's **Get data** tab. The coach's data
+  is replaced with the hub's, so it matches the hub as of that scan. The transfer is
+  compressed (about 30 codes for a full day of quals, cycling once a second); a hub backup
+  file loaded on **Get data** does the same job without the camera.
+
 Scouts that fall behind can open **Saved → Show all as one code** to send everything at once.
 Large data is split into several codes that cycle automatically (`Part 1 of 3`); keep the
 hub camera pointed until all parts are in.
@@ -156,7 +164,8 @@ POLLINATOR 2 ≥ 7 TIPS.
 ```
 index.html, css/app.css     page shell and styles
 js/app.js                   home screen, routing, service worker registration
-js/scout.js, js/hub.js      the two modes
+js/scout.js, js/hub.js      the modes (hub.js also draws Coach, read-only)
+js/bulk.js                  hub → coach transfer (compressed snapshot)
 js/schedule.js              schedule parsing, compact QR format, FTCScout / FTC API import
 js/records.js               record format, team summaries, CSV
 js/qr.js                    QR drawing, camera scanning, multi-part codes

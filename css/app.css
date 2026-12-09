@@ -113,6 +113,7 @@ textarea { width: 100%; resize: vertical; }
 .sub { font-size: .85rem; opacity: .9; }
 .btn.nav { background: rgba(255,255,255,.18); color: #fff; min-width: 56px; min-height: 56px; font-size: 1.3rem; }
 .hub-head .btn.ghost { color: #fff; }
+.hub-head.coach { background: #2f4a3a; }
 .tools { margin: 4px 0 8px; }
 
 /* form */

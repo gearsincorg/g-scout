@@ -1,8 +1,9 @@
 // Entry point: home screen (pick mode), routing, offline service worker.
 //
-// Roles: Scout, Hub, or Hub + Scout ("dual"). A dual device is a hub whose
+// Roles: Scout, Hub, Hub + Scout ("dual"), or Coach. A dual device is a hub whose
 // operator also scouts one slot: its scout records go straight into the hub
-// database, and a button in each screen switches to the other.
+// database, and a button in each screen switches to the other. A coach device is
+// a read-only copy of the hub's analytics, refreshed on demand from the hub by QR.
 
 import { h, clear, toast } from './ui.js';
 import * as db from './db.js';
@@ -15,7 +16,7 @@ let firstRoute = true;
 
 async function choose(role) {
   await db.setKV('dual', role === 'dual');
-  location.hash = role === 'hub' ? '#hub' : '#scout';
+  location.hash = role === 'hub' || role === 'coach' ? '#' + role : '#scout';
 }
 
 async function route() {
@@ -32,6 +33,7 @@ async function route() {
   firstRoute = false;
   if (mode === 'scout') { await db.setKV('mode', 'scout'); return mountScout(app); }
   if (mode === 'hub') { await db.setKV('mode', 'hub'); return mountHub(app); }
+  if (mode === 'coach') { await db.setKV('mode', 'coach'); return mountHub(app, { coach: true }); }
   await db.setKV('mode', 'home');
   clear(app).append(h('div', { class: 'page home' },
     h('h1', {}, 'G-SCOUT'),
@@ -40,7 +42,9 @@ async function route() {
       h('button', { class: 'btn big home-btn', onclick: () => choose('scout') }, h('b', {}, 'Scout'), h('small', {}, 'Watch one robot per match and fill in the form')),
       h('button', { class: 'btn big home-btn', onclick: () => choose('hub') }, h('b', {}, 'Hub'), h('small', {}, 'Scan scouts’ codes, manage the schedule, see rankings')),
       h('button', { class: 'btn big home-btn wide-cell', onclick: () => choose('dual') }, h('b', {}, 'Hub + Scout'),
-        h('small', {}, 'The hub device, whose operator also scouts one slot. Switch screens with one tap; your own matches save straight into the hub.'))),
+        h('small', {}, 'The hub device, whose operator also scouts one slot. Switch screens with one tap; your own matches save straight into the hub.')),
+      h('button', { class: 'btn big home-btn wide-cell', onclick: () => choose('coach') }, h('b', {}, 'Coach'),
+        h('small', {}, 'A read-only copy of the hub’s rankings and match data for reviewing. Get the latest from the hub by QR whenever you want.'))),
     h('p', { class: 'muted small' }, 'This device remembers the mode you pick. Install it to the home screen so it opens without a network.')));
 }
 

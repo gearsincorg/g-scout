@@ -2,7 +2,7 @@
 // Uses vendored globals `qrcode` (qrcode-generator) and `jsQR`.
 //
 // Frame format:  FS1|<kind>|<msgId>|<part>|<parts>|<data>
-//   kind: R = scouting record(s), S = schedule
+//   kind: R = scouting record(s), S = schedule, C = everything, hub to coach (bulk.js)
 // Big payloads are split into parts; the display cycles through them and the
 // scanner collects them in any order.
 
@@ -57,7 +57,7 @@ export function qrCanvas(text, px = 360) {
 
 // Show frames in a container; cycles automatically when there are several.
 // Returns a stop() function.
-export function showFrames(container, frames, px) {
+export function showFrames(container, frames, px, ms = 1500) {
   clear(container);
   let i = 0, timer = null, paused = false;
   const holder = h('div', { class: 'qr-holder' });
@@ -75,7 +75,7 @@ export function showFrames(container, frames, px) {
     container.append(h('div', { class: 'row center' },
       h('button', { class: 'btn small', onclick: () => step(-1) }, '◀'), pauseBtn,
       h('button', { class: 'btn small', onclick: () => step(1) }, '▶')));
-    timer = setInterval(() => { if (!paused) step(1); }, 1500);
+    timer = setInterval(() => { if (!paused) step(1); }, ms);
   }
   draw();
   return () => clearInterval(timer);

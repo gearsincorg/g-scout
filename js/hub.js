@@ -1,6 +1,11 @@
 // Hub mode: scan and merge scout records, keep the schedule, summarize teams.
+//
+// Coach mode is this same screen, read-only: the Teams and Matches views of a copy
+// of the hub's data, plus a Get data tab that scans the hub's Send to coach code
+// (bulk.js). No scanning of scouts, no schedule editing.
 
 import { h, clear, toast, modal, download, pickFile, fmtTime, homeButton } from './ui.js';
+import { snapshot, encodeBulk, decodeBulk, applyBulk } from './bulk.js';
 import * as db from './db.js';
 import { asciiJSON, makeFrames, showFrames, scanPanel, qrSize } from './qr.js';
 import { SLOTS, SLOT_NAMES, compact, expand, sameMatches, parseTyped, toTyped, fetchFTCScout, fromFtcEventsJson } from './schedule.js';
@@ -8,22 +13,27 @@ import { config, fields, summarize, fmtMetric, matchOrder, toCSV } from './recor
 import { resetDevice } from './reset.js';
 import { zoneGrid, zoneCounts, zoneText } from './zones.js';
 
-let root, body, tab, records = [], sched = {}, teams = {}, meta, scanLog = [], activePanel;
+let root, body, tab, records = [], sched = {}, teams = {}, meta, scanLog = [], activePanel, coach = false, lastSync;
 let sortBy = config.defaultSort, sortDir = -1, search = '';
 
-const TABS = [['scan', 'Scan'], ['cover', 'Coverage'], ['teams', 'Teams'], ['sched', 'Schedule'], ['data', 'Data']];
+const HUB_TABS = [['scan', 'Scan'], ['cover', 'Coverage'], ['teams', 'Teams'], ['sched', 'Schedule'], ['data', 'Data']];
+const COACH_TABS = [['teams', 'Teams'], ['cover', 'Matches'], ['sync', 'Get data']];
+const tabKey = () => (coach ? 'coachTab' : 'hubTab');
 
-export async function mountHub(el) {
+export async function mountHub(el, opts = {}) {
   root = el;
+  coach = !!opts.coach;
   await reload();
   meta = (await db.getKV('hub')) || { season: config.season, code: '' };
-  tab = (await db.getKV('hubTab')) || 'scan';
-  const dual = await db.getKV('dual');
+  const TABS = coach ? COACH_TABS : HUB_TABS;
+  tab = await db.getKV(tabKey());
+  if (!TABS.some(([id]) => id === tab)) tab = coach && !records.length ? 'sync' : TABS[0][0];
+  const dual = !coach && await db.getKV('dual');
   body = h('div', { class: 'page' });
   const nav = h('nav', { class: 'tabs' }, TABS.map(([id, label]) =>
     h('button', { class: 'tab' + (tab === id ? ' on' : ''), 'data-tab': id, onclick: () => show(id) }, label)));
-  clear(root).append(h('header', { class: 'hub-head' },
-    h('div', { class: 'big-title' }, 'Hub'),
+  clear(root).append(h('header', { class: 'hub-head' + (coach ? ' coach' : '') },
+    h('div', { class: 'big-title' }, coach ? 'Coach' : 'Hub'),
     h('div', { class: 'sub', id: 'hub-sub' }),
     dual ? h('button', { class: 'btn small switch', onclick: () => (location.hash = '#scout') }, 'Scout ▶') : null,
     homeButton()), nav, body);
@@ -39,21 +49,23 @@ async function reload() {
   records = await db.allRecords();
   sched = { Q: await db.getKV('sched:Q'), P: await db.getKV('sched:P') };
   teams = (await db.getKV('teams')) || {};
+  if (coach) lastSync = await db.getKV('coachSync');
 }
 
 function subtitle() {
   const s = document.getElementById('hub-sub');
-  if (s) s.textContent = `${(sched.Q || sched.P || {}).ev || meta.code || 'no event'} · ${records.length} records`;
+  if (s) s.textContent = `${(sched.Q || sched.P || {}).ev || meta.code || 'no event'} · ${records.length} records` +
+    (coach ? (lastSync ? ` · from hub ${fmtTime(lastSync.exported || lastSync.at)}` : ' · not synced') : '');
 }
 
 function show(id) {
   if (activePanel) { activePanel.stop(); activePanel = null; }
-  tab = id; db.setKV('hubTab', id);
+  tab = id; db.setKV(tabKey(), id);
   root.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   clear(body);
   body.classList.toggle('wide', id === 'teams');   // the Teams table may use a big screen's full width
   subtitle();
-  ({ scan, cover, teams: teamsTab, sched: schedTab, data })[id]();
+  ({ scan, cover, teams: teamsTab, sched: schedTab, data, sync })[id]();
 }
 
 // ---- scan ----------------------------------------------------------------------
@@ -115,7 +127,9 @@ function cover() {
   const extra = records.filter(r => !known.has(r.m));
   if (extra.length) body.append(h('h3', {}, `Records not in the schedule (${extra.length})`),
     h('div', { class: 'list' }, extra.map(r => h('div', { class: 'list-row', onclick: () => recordSheet([r]) }, `${r.ev} ${r.m} · ${SLOT_NAMES[r.s]} · Team ${r.t}`))));
-  if (!any && !extra.length) body.append(h('p', { class: 'muted' }, 'Load a schedule (Schedule tab) to see coverage.'));
+  if (!any && !extra.length) body.append(h('p', { class: 'muted' }, coach
+    ? 'No schedule yet. Get the hub’s data on the Get data tab.'
+    : 'Load a schedule (Schedule tab) to see coverage.'));
 }
 
 function recordSheet(rs) {
@@ -162,7 +176,8 @@ function teamsTab() {
       h('tbody', {}, rows.map(r => h('tr', { onclick: () => teamSheet(r) },
         h('td', { class: 'stick' }, h('b', {}, r.team), teams[r.team] ? h('div', { class: 'tname' }, teams[r.team]) : null),
         h('td', {}, r.n), config.metrics.map(m => h('td', { class: firstOfGroup(m) ? 'gs' : null }, fmtMetric(m, r.m[m.id])))))))) :
-      h('p', { class: 'muted' }, records.length ? 'No match for that search.' : 'No records yet. Scan some on the Scan tab.'));
+      h('p', { class: 'muted' }, records.length ? 'No match for that search.'
+        : coach ? 'No records yet. Get the hub’s data on the Get data tab.' : 'No records yet. Scan some on the Scan tab.'));
     const sx = out.querySelector('.scroll-x'); if (sx) sx.scrollLeft = x;
   };
   body.append(h('input', { type: 'search', class: 'search', placeholder: 'Search team number, name or notes', value: search,
@@ -305,9 +320,12 @@ function data() {
       h('div', {}, `${records.length} records · ${new Set(records.map(r => r.t)).size} teams · from ${new Set(records.map(r => r.dev)).size} devices`),
       h('div', { class: 'muted' }, 'Storage protected from eviction: ', persisted),
       h('p', { class: 'muted small' }, 'iPads can clear web-app data after a while without use. Download a backup after each session and keep it on another device.')),
+    h('section', { class: 'card' }, h('h3', {}, 'Send to coach'),
+      h('p', { class: 'muted small' }, 'Shows everything on this hub (records, schedules, team names) as QR codes for a Coach device to scan. The coach’s copy is replaced with this one. A backup file works too: the coach can load it on its Get data tab.'),
+      h('button', { class: 'btn primary', onclick: coachQR }, 'Send to coach (QR)')),
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn primary', onclick: () => download(`g-scout-backup-${stamp()}.json`,
-        JSON.stringify({ app: 'g-scout', kind: 'backup', exported: Date.now(), config: config.id, sched, teams, records })) }, 'Download backup (JSON)'),
+        JSON.stringify(snapshot({ sched, teams, records }))) }, 'Download backup (JSON)'),
       h('button', { class: 'btn', onclick: () => download(`g-scout-${stamp()}.csv`, '﻿' + toCSV(records), 'text/csv') }, 'Download CSV'),
       h('button', { class: 'btn', onclick: async () => {
         const f = await pickFile('.json,application/json');
@@ -332,5 +350,56 @@ function data() {
         await db.clearRecords(); await reload(); show('data');
       } }, 'Delete all records'), ' ',
       h('button', { class: 'btn danger', onclick: () => { if (activePanel) activePanel.stop(); resetDevice(); } }, 'Reset this device'),
-      h('p', { class: 'muted small' }, 'Reset also erases schedules, team names and settings, and returns to the Scout / Hub choice.')));
+      h('p', { class: 'muted small' }, 'Reset also erases schedules, team names and settings, and returns to the home screen.')));
+}
+
+// ---- hub → coach ------------------------------------------------------------------
+async function coachQR() {
+  const frames = makeFrames('C', await encodeBulk(snapshot({ sched, teams, records })));
+  const box = h('div', { class: 'qr-box' });
+  const stop = showFrames(box, frames, qrSize(), 1000);
+  modal(`Send to coach · ${records.length} records`, h('div', {},
+    h('p', { class: 'muted center' }, `${frames.length} code${frames.length === 1 ? '' : 's'}. Coach: Get data → Start camera. ` +
+      (frames.length > 1 ? 'Keep it pointed here until every part is in; it takes about ' + Math.ceil(frames.length * 1.2) + ' s per round.' : '')),
+    box), { onClose: stop });
+}
+
+// ---- coach: get data ----------------------------------------------------------------
+function sync() {
+  const info = h('div', {});
+  const drawInfo = () => clear(info).append(lastSync
+    ? h('div', {}, h('b', {}, `${records.length} records`), ` from the hub, as of ${fmtTime(lastSync.exported || lastSync.at)}`,
+      h('div', { class: 'muted small' }, `Received ${fmtTime(lastSync.at)}`))
+    : h('div', { class: 'muted' }, 'Nothing received from the hub yet.'));
+  const done = async n => {
+    await reload(); drawInfo(); subtitle();
+    const msg = `Updated: ${n} records from the hub`;
+    toast(msg, 'ok');
+    if (navigator.vibrate) navigator.vibrate(80);
+    return msg;
+  };
+  activePanel = scanPanel(async (kind, data) => {
+    if (kind === 'S') throw new Error('That is a schedule code. On the hub, open Data → Send to coach.');
+    if (kind !== 'C') throw new Error('That is a scout’s code. On the hub, open Data → Send to coach.');
+    const n = await applyBulk(await decodeBulk(data));
+    return n == null ? 'Cancelled, nothing changed' : done(n);
+  });
+  drawInfo();
+  body.append(h('section', { class: 'card' }, info),
+    h('p', { class: 'muted' }, 'On the hub, open Data → Send to coach, then scan its codes here. This device’s data is replaced with the hub’s, so it always matches the hub at the time of the scan.'),
+    activePanel,
+    h('section', { class: 'card' }, h('h3', {}, 'Other ways'),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn', onclick: async () => {
+          const f = await pickFile('.json,application/json');
+          if (!f) return;
+          try {
+            const n = await applyBulk(JSON.parse(await f.text()));
+            if (n != null) await done(n);
+          } catch (e) { toast('Load failed: ' + e.message, 'err'); }
+        } }, 'Load a hub backup file'),
+        h('button', { class: 'btn', onclick: () => download(`g-scout-coach-${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + toCSV(records), 'text/csv') }, 'Download CSV'))),
+    h('section', { class: 'card' }, h('h3', {}, 'Danger zone'),
+      h('button', { class: 'btn danger', onclick: () => { if (activePanel) activePanel.stop(); resetDevice(); } }, 'Reset this device'),
+      h('p', { class: 'muted small' }, 'Erases this device’s copy and settings and returns to the home screen. The hub is not affected.')));
 }

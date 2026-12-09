@@ -10,7 +10,7 @@ export async function resetDevice() {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
   const close = modal('Reset this device', h('div', {},
     h('p', {}, `This erases everything stored on this device: `, h('b', {}, `${n} scouting record${n === 1 ? '' : 's'}`),
-      ', the schedules, and settings such as Scout/Hub mode and scout slot.'),
+      ', the schedules, and settings such as Scout/Hub/Coach mode and scout slot.'),
     h('p', { class: 'muted' }, 'The app stays installed and still works offline. Records already scanned into the hub are not affected there.'),
     n ? h('p', {}, h('b', {}, 'Download a backup first'), ' unless you are sure the hub already has them.') : null),
   {

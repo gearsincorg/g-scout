@@ -61,6 +61,8 @@ export const allRecords = () => run('records', 'readonly', s => s.getAll());
 export const putRecord = r => run('records', 'readwrite', s => s.put(r));
 export const deleteRecord = id => run('records', 'readwrite', s => s.delete(id));
 export const clearRecords = () => run('records', 'readwrite', s => s.clear());
+// Swap in a whole new set of records in one transaction (coach sync).
+export const replaceRecords = list => run('records', 'readwrite', s => { s.clear(); list.forEach(r => s.put(r)); });
 
 // Merge an incoming record: keep whichever copy was edited last.
 // Returns 'new' | 'updated' | 'same'.
