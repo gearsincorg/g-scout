@@ -35,10 +35,14 @@ Why QR codes: Competition Manual rule **E301** bans teams from running their own
 - **Coach** (any phone or tablet, for the drive coach or strategy lead): a read-only copy of
   the hub's data for review, with the same **Teams** rankings and team detail and a
   **Matches** grid, but no scouting or schedule editing. To refresh it, open **Data → Send
-  to coach** on the hub and scan the codes on the coach's **Get data** tab. The coach's data
-  is replaced with the hub's, so it matches the hub as of that scan. The transfer is
-  compressed (about 30 codes for a full day of quals, cycling once a second); a hub backup
-  file loaded on **Get data** does the same job without the camera.
+  to coach** on the hub and scan the codes on the coach's **Get data** tab.
+  - **Full** replaces the coach's data with the hub's, so it matches the hub as of that scan
+    (compressed, about 30 codes for a full day of quals, cycling once a second). Use it the
+    first time, for a coach that missed a send, or after deleting records on the hub.
+  - **Updates only** sends just the records the hub scanned since its last send (plus the
+    schedule if it changed), usually a code or two; the coach merges them in. A coach that
+    missed the previous send says so and asks for Full.
+  - A hub backup file loaded on **Get data** does the same as Full without the camera.
 
 Scouts that fall behind can open **Show → Show all as one code** to send everything at once.
 Large data is split into several codes that cycle automatically (`Part 1 of 3`); keep the

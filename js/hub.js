@@ -5,7 +5,7 @@
 // (bulk.js). No scanning of scouts, no schedule editing.
 
 import { h, clear, toast, modal, download, pickFile, fmtTime, homeButton } from './ui.js';
-import { snapshot, encodeBulk, decodeBulk, applyBulk } from './bulk.js';
+import { snapshot, updateSnapshot, extrasKey, arrived, encodeBulk, decodeBulk, applyBulk } from './bulk.js';
 import * as db from './db.js';
 import { asciiJSON, makeFrames, showFrames, scanPanel, qrSize } from './qr.js';
 import { SLOTS, SLOT_NAMES, compact, expand, sameMatches, parseTyped, toTyped, fetchFTCScout, fromFtcEventsJson } from './schedule.js';
@@ -320,9 +320,7 @@ function data() {
       h('div', {}, `${records.length} records · ${new Set(records.map(r => r.t)).size} teams · from ${new Set(records.map(r => r.dev)).size} devices`),
       h('div', { class: 'muted' }, 'Storage protected from eviction: ', persisted),
       h('p', { class: 'muted small' }, 'iPads can clear web-app data after a while without use. Download a backup after each session and keep it on another device.')),
-    h('section', { class: 'card' }, h('h3', {}, 'Send to coach'),
-      h('p', { class: 'muted small' }, 'Shows everything on this hub (records, schedules, team names) as QR codes for a Coach device to scan. The coach’s copy is replaced with this one. A backup file works too: the coach can load it on its Get data tab.'),
-      h('button', { class: 'btn primary', onclick: coachQR }, 'Send to coach (QR)')),
+    coachCard(),
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn primary', onclick: () => download(`g-scout-backup-${stamp()}.json`,
         JSON.stringify(snapshot({ sched, teams, records }))) }, 'Download backup (JSON)'),
@@ -354,14 +352,38 @@ function data() {
 }
 
 // ---- hub → coach ------------------------------------------------------------------
-async function coachQR() {
-  const frames = makeFrames('C', await encodeBulk(snapshot({ sched, teams, records })));
+function coachCard() {
+  const card = h('section', { class: 'card' });
+  db.getKV('coachSend').then(last => {
+    const fresh = last ? records.filter(r => arrived(r) > last.at).length : 0;
+    card.append(h('h3', {}, 'Send to coach'),
+      h('p', { class: 'muted small' }, 'Shows this hub’s data as QR codes for a Coach device to scan on its Get data tab. ',
+        h('b', {}, 'Full'), ' sends everything and replaces the coach’s copy. ',
+        h('b', {}, 'Updates only'), ' sends just the records scanned since the last send, which takes seconds instead of a minute. ' +
+        'Use Full the first time, for a coach that missed a send, or after records were deleted here.'),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn primary', onclick: () => coachQR(false) }, `Full (${records.length} records)`),
+        h('button', { class: 'btn primary', disabled: !last, onclick: () => coachQR(true) },
+          last ? `Updates only (${fresh} record${fresh === 1 ? '' : 's'})` : 'Updates only')),
+      h('p', { class: 'muted small' }, last ? `Last sent ${fmtTime(last.at)}.` : 'Nothing sent yet: send Full first.'));
+  });
+  return card;
+}
+
+async function coachQR(updatesOnly) {
+  const last = await db.getKV('coachSend');
+  const snap = updatesOnly && last ? updateSnapshot({ sched, teams, records }, last) : snapshot({ sched, teams, records });
+  await db.setKV('coachSend', { at: snap.exported, key: extrasKey(sched, teams) });
+  const frames = makeFrames('C', await encodeBulk(snap));
   const box = h('div', { class: 'qr-box' });
   const stop = showFrames(box, frames, qrSize(), 1000);
-  modal(`Send to coach · ${records.length} records`, h('div', {},
+  const what = snap.kind === 'update'
+    ? `Updates · ${snap.records.length} record${snap.records.length === 1 ? '' : 's'}${snap.sched ? ' + schedule' : ''}`
+    : `Full · ${records.length} records`;
+  modal(`Send to coach · ${what}`, h('div', {},
     h('p', { class: 'muted center' }, `${frames.length} code${frames.length === 1 ? '' : 's'}. Coach: Get data → Start camera. ` +
       (frames.length > 1 ? 'Keep it pointed here until every part is in; it takes about ' + Math.ceil(frames.length * 1.2) + ' s per round.' : '')),
-    box), { onClose: stop });
+    box), { onClose: () => { stop(); if (tab === 'data') show('data'); } });
 }
 
 // ---- coach: get data ----------------------------------------------------------------
@@ -371,9 +393,11 @@ function sync() {
     ? h('div', {}, h('b', {}, `${records.length} records`), ` from the hub, as of ${fmtTime(lastSync.exported || lastSync.at)}`,
       h('div', { class: 'muted small' }, `Received ${fmtTime(lastSync.at)}`))
     : h('div', { class: 'muted' }, 'Nothing received from the hub yet.'));
-  const done = async n => {
+  const done = async res => {
     await reload(); drawInfo(); subtitle();
-    const msg = `Updated: ${n} records from the hub`;
+    const msg = typeof res === 'object'
+      ? `Updated: ${res.n} new or changed record${res.n === 1 ? '' : 's'}, ${res.total} in all`
+      : `Updated: ${res} records from the hub`;
     toast(msg, 'ok');
     if (navigator.vibrate) navigator.vibrate(80);
     return msg;
@@ -386,7 +410,7 @@ function sync() {
   });
   drawInfo();
   body.append(h('section', { class: 'card' }, info),
-    h('p', { class: 'muted' }, 'On the hub, open Data → Send to coach, then scan its codes here. This device’s data is replaced with the hub’s, so it always matches the hub at the time of the scan.'),
+    h('p', { class: 'muted' }, 'On the hub, open Data → Send to coach, then scan its codes here. A Full send replaces this device’s data with the hub’s; Updates only adds what the hub has scanned since its last send.'),
     activePanel,
     h('section', { class: 'card' }, h('h3', {}, 'Other ways'),
       h('div', { class: 'row wrap' },

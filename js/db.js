@@ -65,11 +65,12 @@ export const clearRecords = () => run('records', 'readwrite', s => s.clear());
 export const replaceRecords = list => run('records', 'readwrite', s => { s.clear(); list.forEach(r => s.put(r)); });
 
 // Merge an incoming record: keep whichever copy was edited last.
-// Returns 'new' | 'updated' | 'same'.
+// Returns 'new' | 'updated' | 'same'. `h` stamps when this device took it in, so the
+// hub can send a coach only what arrived since its last send (bulk.js).
 export async function mergeRecord(r) {
   const old = await getRecord(r.id);
   if (old && old.u >= r.u) return 'same';
-  await putRecord(r);
+  await putRecord({ ...r, h: Date.now() });
   return old ? 'updated' : 'new';
 }
 
