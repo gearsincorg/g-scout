@@ -176,8 +176,16 @@ function fieldEl(f, d, changed) {
     beside: (f.beside || []).map(id => fieldEl(fields.find(x => x.id === id), d, changed).firstChild),
   });
   if (f.type === 'text') {
-    return h('div', { class: 'field col' }, lab, h('textarea', { maxlength: f.max || 200, rows: 3,
-      oninput: e => { d[f.id] = e.target.value; changed(); } }, d[f.id] || ''));
+    // Phone keyboards have no obvious close key: Done (shown while typing), the keyboard's
+    // Enter/Done key, or a tap anywhere outside the box closes it.
+    const ta = h('textarea', { maxlength: f.max || 200, rows: 3, enterkeyhint: 'done',
+      oninput: e => { d[f.id] = e.target.value; changed(); },
+      onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } },
+      onfocus: () => { done.hidden = false; document.addEventListener('pointerdown', outside, true); },
+      onblur: () => { done.hidden = true; document.removeEventListener('pointerdown', outside, true); } }, d[f.id] || '');
+    const outside = e => { if (e.target !== ta && e.target !== done) ta.blur(); };
+    const done = h('button', { class: 'btn primary small', hidden: true, onclick: () => ta.blur() }, 'Done');
+    return h('div', { class: 'field col' }, h('div', { class: 'row' }, lab, done), ta);
   }
   return h('div', {}, 'Unknown field type ' + f.type);
 }
