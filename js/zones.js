@@ -79,6 +79,6 @@ export function zoneField(f, d, changed, { half = null, beside = [] } = {}) {
   };
   draw();
   return h('div', { class: 'field col' },
-    h('div', { class: 'row' }, h('div', { class: 'f-label' }, f.label, f.hint ? h('small', {}, f.hint) : null), undo),
+    f.noTitle && !undo ? null : h('div', { class: 'row' }, f.noTitle ? h('span', { class: 'grow' }) : h('div', { class: 'f-label' }, f.label, f.hint ? h('small', {}, f.hint) : null), undo),
     beside.length ? h('div', { class: 'zone-row ' + (half || 'red') }, h('div', { class: 'zone-side' }, beside), box) : box);
 }
