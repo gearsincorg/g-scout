@@ -131,7 +131,10 @@ textarea { width: 100%; resize: vertical; }
 /* Scout form: a scroll that ends near a coloured section settles with its top just under
    the header (scroll-padding-top is set from the header's height in scout.js). */
 html:has(.form) { scroll-snap-type: y proximity; }
-.form .tint, .page:has(> .form) { scroll-snap-align: start; }   /* the page itself too, so the top (Match, Team) stays reachable */
+.form .tint, .page:has(> .form) { scroll-snap-align: start; }
+html.typing { scroll-snap-type: none; }        /* notes keyboard open (scout.js) */
+html.typing .save-bar { display: none; }
+html.typing .page { padding-bottom: 70vh; }   /* room to lift the notes box above the keyboard */   /* the page itself too, so the top (Match, Team) stays reachable */
 /* Paired counters (nectar | pollen): mirror-image halves, the big + on each outside edge. */
 .field.cpair { gap: 28px; align-items: stretch; }
 .chalf { flex: 1; min-width: 0; display: grid; gap: 6px 6px; align-items: center; }

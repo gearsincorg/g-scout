@@ -124,6 +124,7 @@ function render() {
   clear(root).append(head, h('div', { class: 'page' }, tools, form, h('div', { class: 'save-bar' }, saveShow, saveOnly)));
   // The coloured sections snap to just under the sticky header when a scroll ends near one.
   document.documentElement.style.scrollPaddingTop = head.offsetHeight + 8 + 'px';
+  document.documentElement.classList.remove('typing');   // in case the notes box was open
   window.scrollTo(0, 0);
 }
 
@@ -181,8 +182,20 @@ function fieldEl(f, d, changed) {
     const ta = h('textarea', { maxlength: f.max || 200, rows: 3, enterkeyhint: 'done',
       oninput: e => { d[f.id] = e.target.value; changed(); },
       onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } },
-      onfocus: () => { done.hidden = false; document.addEventListener('pointerdown', outside, true); },
-      onblur: () => { done.hidden = true; document.removeEventListener('pointerdown', outside, true); } }, d[f.id] || '');
+      onfocus: () => {
+        done.hidden = false; document.addEventListener('pointerdown', outside, true);
+        // While typing: no section snapping and no Save bar, either of which can leave the box
+        // under the keyboard. Once the keyboard has opened (the visual viewport shrinks), move the
+        // Notes line up to just under the header, so the box is clear of the keyboard.
+        document.documentElement.classList.add('typing');
+        const show = () => ta.parentElement.scrollIntoView({ block: 'start' });
+        window.visualViewport?.addEventListener('resize', show, { once: true });
+        setTimeout(show, 350);
+      },
+      onblur: () => {
+        done.hidden = true; document.removeEventListener('pointerdown', outside, true);
+        document.documentElement.classList.remove('typing');
+      } }, d[f.id] || '');
     const outside = e => { if (e.target !== ta && e.target !== done) ta.blur(); };
     const done = h('button', { class: 'btn primary small', hidden: true, onclick: () => ta.blur() }, 'Done');
     return h('div', { class: 'field col' }, h('div', { class: 'row' }, lab, done), ta);
