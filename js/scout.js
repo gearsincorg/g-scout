@@ -179,7 +179,7 @@ function fieldEl(f, d, changed) {
   if (f.type === 'text') {
     // Phone keyboards have no obvious close key: Done (shown while typing), the keyboard's
     // Enter/Done key, or a tap anywhere outside the box closes it.
-    const ta = h('textarea', { maxlength: f.max || 200, rows: 3, enterkeyhint: 'done',
+    const ta = h('textarea', { maxlength: f.max || 200, rows: 3, class: 'notes', enterkeyhint: 'done',
       oninput: e => { d[f.id] = e.target.value; changed(); },
       onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } },
       onfocus: () => {

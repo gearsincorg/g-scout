@@ -79,6 +79,7 @@ h3 { font-size: 1.05rem; margin: 1.2em 0 .5em; }
 input, select, textarea { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 10px; min-height: 44px; }
 textarea { width: 100%; resize: vertical; }
+textarea.notes { height: 134px; }   /* scout notes: 3 rows plus half again (it is the last thing on the page) */
 .lbl { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-weight: 600; }
 .inline { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .team-in { width: 6.5em; }
