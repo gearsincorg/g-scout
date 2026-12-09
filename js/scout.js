@@ -119,6 +119,8 @@ function render() {
 
   const saveBtn = h('button', { class: 'btn primary big wide', onclick: doSave }, cur.rec ? 'Save changes & show QR' : 'Save & show QR');
   clear(root).append(head, h('div', { class: 'page' }, tools, form, h('div', { class: 'save-bar' }, saveBtn)));
+  // The coloured sections snap to just under the sticky header when a scroll ends near one.
+  document.documentElement.style.scrollPaddingTop = head.offsetHeight + 8 + 'px';
   window.scrollTo(0, 0);
 }
 
