@@ -34,15 +34,19 @@ export function zoneCounts(f, values) {
 }
 
 // The map: each tile shaded by its share of the busiest tile, with its count.
-// With onTap the tiles are buttons.
-export function zoneGrid(f, n, { onTap, mark } = {}) {
-  const [c] = dims(f);
+// With onTap the tiles are buttons. half = 'red' | 'blue' draws only that alliance's half.
+export function zoneGrid(f, n, { onTap, mark, half } = {}) {
+  const [c, r] = dims(f);
   const top = Math.max(1, ...n);
   const side = i => { const x = i % c; return x < c / 2 - 0.5 ? ' red' : x > c / 2 - 0.5 ? ' blue' : ''; };
-  return h('div', { class: 'zone-map' },
-    h('div', { class: 'zone-edge' }, h('span', { class: 'zr' }, 'Red'), 'far side', h('span', { class: 'zb' }, 'Blue')),
-    h('div', { class: 'zone-grid', style: `grid-template-columns: repeat(${c}, 1fr)` }, n.map((k, i) => {
-      const ok = allowed(f, i);
+  const xs = [...Array(c).keys()].filter(x => !half || (half === 'red' ? x < c / 2 : x >= c / 2));
+  const tiles = [...Array(r).keys()].flatMap(y => xs.map(x => y * c + x));
+  const edge = !half ? [h('span', { class: 'zr' }, 'Red'), 'far side', h('span', { class: 'zb' }, 'Blue')]
+    : half === 'red' ? [h('span', { class: 'zr' }, 'Red'), 'far side'] : ['far side', h('span', { class: 'zb' }, 'Blue')];
+  return h('div', { class: 'zone-map' + (half ? ' half' : '') },
+    h('div', { class: 'zone-edge' }, edge),
+    h('div', { class: 'zone-grid', style: `grid-template-columns: repeat(${xs.length}, 1fr)` }, tiles.map(i => {
+      const k = n[i], ok = allowed(f, i);
       return h(onTap ? 'button' : 'div', {
         class: 'zone' + side(i) + (k ? ' hot' : '') + (ok ? '' : ' off'),
         style: `--heat: ${k ? (0.35 + 0.65 * k / top).toFixed(2) : 0}`,
@@ -51,11 +55,13 @@ export function zoneGrid(f, n, { onTap, mark } = {}) {
         onclick: onTap && ok ? () => onTap(i) : null,
       }, h('span', {}, k ? (mark || k) : ''));
     })),
-    h('div', { class: 'zone-wall' }, 'Audience side'));
+    h('div', { class: 'zone-wall' }, half ? 'Audience' : 'Audience side'));
 }
 
 // The scout form's field.
-export function zoneField(f, d, changed) {
+// half: draw only that alliance's half. beside: elements (toggle buttons) stacked in a
+// column next to the map, on the alliance's driver-station side (red left, blue right).
+export function zoneField(f, d, changed, { half = null, beside = [] } = {}) {
   const box = h('div', {});
   const one = f.max === 1;
   const undo = one ? null : h('button', { class: 'btn small', onclick: () => {
@@ -68,11 +74,11 @@ export function zoneField(f, d, changed) {
     changed(); draw();
   };
   const draw = () => {
-    box.replaceChildren(zoneGrid(f, zoneCounts(f, [d[f.id]]), { onTap: tap, mark: one ? '●' : null }));
+    box.replaceChildren(zoneGrid(f, zoneCounts(f, [d[f.id]]), { onTap: tap, mark: one ? '●' : null, half }));
     if (undo) undo.disabled = !d[f.id];
   };
   draw();
   return h('div', { class: 'field col' },
     h('div', { class: 'row' }, h('div', { class: 'f-label' }, f.label, f.hint ? h('small', {}, f.hint) : null), undo),
-    box);
+    beside.length ? h('div', { class: 'zone-row ' + (half || 'red') }, h('div', { class: 'zone-side' }, beside), box) : box);
 }

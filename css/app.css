@@ -261,6 +261,13 @@ button.zone:active { filter: brightness(.9); }
 .zone-edge .zr { color: var(--red); text-align: left; }
 .zone-edge .zb { color: var(--blue); text-align: right; }
 .zone-wall { color: #fff; background: var(--muted); border-radius: 0 0 8px 8px; }
+.zone-map.half { max-width: 200px; margin: 0; }
+/* A half map with the alliance's buttons beside it, on the driver-station side. */
+.zone-row { display: flex; gap: 12px; align-items: stretch; margin-top: 6px; }
+.zone-row.blue { flex-direction: row-reverse; }
+.zone-row > div:last-child { flex: 1 1 0; max-width: 200px; }
+.zone-side { flex: 1 1 0; display: flex; flex-direction: column; gap: 10px; }
+.zone-side .btn.toggle { flex: 1; min-height: 0; }
 .zone-maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding-bottom: 10px; }
 .zone-panel { background: var(--card); border-radius: 10px; padding: 8px; }
 .zone-panel.lead { grid-column: 1 / -1; }

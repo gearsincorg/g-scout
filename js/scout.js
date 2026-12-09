@@ -115,7 +115,8 @@ function render() {
     // Tinted sections (AUTO, TELEOP, ENDGAME, PERFORMANCE) have no header: the colour tells them apart.
     h('section', { class: 'card' + (sec.tint ? ` tint tint-${sec.tint}` : ''), 'aria-label': sec.title },
       h('h2', {}, sec.title, sec.sub ? h('span', { class: 'muted' }, ' ', sec.sub) : null),
-      pairRows(sec.fields.map(f => [f, fieldEl(f, cur.d, changed)])))));
+      pairRows(sec.fields.filter(f => !sec.fields.some(z => (z.beside || []).includes(f.id)))   // drawn by their map
+        .map(f => [f, fieldEl(f, cur.d, changed)])))));
 
   // Save & Show: save, then the QR for the hub. Save: save, confirm, offer the next match.
   const saveShow = h('button', { class: 'btn primary big grow', onclick: () => doSave(true) }, 'Save & Show');
@@ -170,7 +171,10 @@ function fieldEl(f, d, changed) {
       } }, o));
     return h('div', { class: 'field' }, lab, h('div', { class: 'seg fill' }, btns));
   }
-  if (f.type === 'zones') return zoneField(f, d, changed);
+  if (f.type === 'zones') return zoneField(f, d, changed, {
+    half: f.half ? (st.slot[0] === 'R' ? 'red' : 'blue') : null,
+    beside: (f.beside || []).map(id => fieldEl(fields.find(x => x.id === id), d, changed).firstChild),
+  });
   if (f.type === 'text') {
     return h('div', { class: 'field col' }, lab, h('textarea', { maxlength: f.max || 200, rows: 3,
       oninput: e => { d[f.id] = e.target.value; changed(); } }, d[f.id] || ''));

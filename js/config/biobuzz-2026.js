@@ -10,7 +10,9 @@
 //   rating   1..max               (0 = not rated)
 //   text     free notes
 //   zones    taps on a map of the field's tiles (see js/zones.js); `max: 1` = one tile only,
-//            `edge: true` = only tiles along the field wall
+//            `edge: true` = only tiles along the field wall; `half: true` = the scout sees only their
+//            alliance's half (red left, blue right); `beside: [ids]` = toggles drawn in a column next
+//            to the map, on the alliance's driver-station side, instead of in their own rows
 // A section with `tint` (auto | teleop | end | perf) is drawn as a coloured region, its title in the
 // region's border colour. Without it, the section is a plain card with its title.
 // `pair: true` puts a toggle on the same row as the toggle before it (the row's toggles share it equally).
@@ -27,11 +29,12 @@ export default {
     {
       id: 'auto', title: 'AUTO', tint: 'auto',
       fields: [
-        { id: 'as', type: 'zones', label: 'Start position', hint: 'Tap the wall tile the robot starts on', max: 1, edge: true },
+        { id: 'as', type: 'zones', label: 'Start position', hint: 'Tap the wall tile the robot starts on', max: 1, edge: true,
+          half: true, beside: ['al', 'ap'] },
+        { id: 'al', type: 'toggle', label: 'LEAVE' },
+        { id: 'ap', type: 'toggle', label: 'AUTO PARK' },
         { id: 'an', type: 'counter', label: 'Nectar in Hive' },
         { id: 'ao', type: 'counter', label: 'Pollen in Hive', pair: true },   // into the CELL; misses aren't recorded
-        { id: 'al', type: 'toggle', label: 'LEAVE' },
-        { id: 'ap', type: 'toggle', label: 'AUTO PARK', pair: true },
       ],
     },
     {
