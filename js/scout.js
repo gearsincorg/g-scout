@@ -123,12 +123,17 @@ function render() {
 }
 
 // A field marked `pair` joins the row of the field before it: its contents move into that
-// row, and the two share the width.
+// row, and the two share the width. Two paired counters become mirror-image halves:
+// left one + − on its outer (left) edge, right one on its outer (right) edge.
 function pairRows(items) {
   const out = [];
   for (const [f, el] of items) {
     const prev = out[out.length - 1];
-    if (f.pair && prev) { prev.classList.add('pair'); prev.append(...el.childNodes); }
+    if (f.pair && prev && f.type === 'counter' && prev.classList.contains('counter') && !prev.classList.contains('cpair')) {
+      prev.className = 'chalf left'; el.className = 'chalf right';
+      out[out.length - 1] = h('div', { class: 'field cpair' }, prev, el);
+    }
+    else if (f.pair && prev) { prev.classList.add('pair'); prev.append(...el.childNodes); }
     else out.push(el);
   }
   return out;

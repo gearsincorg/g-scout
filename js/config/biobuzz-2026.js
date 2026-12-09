@@ -14,6 +14,8 @@
 // A section with `tint` (auto | teleop | end | perf) is drawn as a coloured region, its title in the
 // region's border colour. Without it, the section is a plain card with its title.
 // `pair: true` puts a toggle on the same row as the toggle before it (the row's toggles share it equally).
+// On a counter it pairs it with the counter before it: one row, the first on the left and this one
+// on the right, each with a big + on the outside edge and − on the inside, so a scout can hit + by feel.
 
 export default {
   id: 'biobuzz-2026',
@@ -25,25 +27,25 @@ export default {
     {
       id: 'auto', title: 'AUTO', tint: 'auto',
       fields: [
-        { id: 'al', type: 'toggle', label: 'LEAVE' },
         { id: 'as', type: 'zones', label: 'Start position', hint: 'Tap the wall tile the robot starts on', max: 1, edge: true },
-        { id: 'ao', type: 'counter', label: 'Pollen in Hive' },   // into the CELL; misses aren't recorded
         { id: 'an', type: 'counter', label: 'Nectar in Hive' },
-        { id: 'ap', type: 'toggle', label: 'AUTO PARK' },
+        { id: 'ao', type: 'counter', label: 'Pollen in Hive', pair: true },   // into the CELL; misses aren't recorded
+        { id: 'al', type: 'toggle', label: 'LEAVE' },
+        { id: 'ap', type: 'toggle', label: 'AUTO PARK', pair: true },
       ],
     },
     {
       id: 'teleop', title: 'TELEOP', tint: 'teleop',
       fields: [
-        { id: 'to', type: 'counter', label: 'Pollen in Hive' },   // into the CELL; misses aren't recorded
         { id: 'tn', type: 'counter', label: 'Nectar in Hive' },
+        { id: 'to', type: 'counter', label: 'Pollen in Hive', pair: true },   // into the CELL; misses aren't recorded
       ],
     },
     {
       id: 'end', title: 'ENDGAME', tint: 'end',
       fields: [
-        { id: 'eo', type: 'counter', label: 'Pollen in Flower' },
         { id: 'ec', type: 'counter', label: 'Nectar in Flower' },
+        { id: 'eo', type: 'counter', label: 'Pollen in Flower', pair: true },
         { id: 'ep', type: 'toggle', label: 'ENDGAME PARK' },
       ],
     },
