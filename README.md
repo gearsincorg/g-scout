@@ -17,7 +17,7 @@ Why QR codes: Competition Manual rule **E301** bans teams from running their own
   Red 1 is just the first red team listed for the match, not a place on the field, so scouts
   find their robot by **team number**. Fill in the form, tap **Save & Show**, let the hub
   scan it, then tap **Next match**. **Save** (on the right) saves without showing the code,
-  for when the hub isn't ready; send it later from **Saved**. ◀ ▶ step through matches, and opening a saved match edits it.
+  for when the hub isn't ready; send it later from **Show**. ◀ ▶ step through matches, and opening a saved match edits it.
   The team box can be overridden for replays, surrogates and playoffs.
 - **Hub** (one device, a tablet or laptop with a camera):
   - **Scan**: scan scouts' codes. Scanning twice is harmless. An edited record replaces the older copy.
@@ -40,7 +40,7 @@ Why QR codes: Competition Manual rule **E301** bans teams from running their own
   compressed (about 30 codes for a full day of quals, cycling once a second); a hub backup
   file loaded on **Get data** does the same job without the camera.
 
-Scouts that fall behind can open **Saved → Show all as one code** to send everything at once.
+Scouts that fall behind can open **Show → Show all as one code** to send everything at once.
 Large data is split into several codes that cycle automatically (`Part 1 of 3`); keep the
 hub camera pointed until all parts are in.
 

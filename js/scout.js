@@ -104,7 +104,7 @@ function render() {
     h('span', { class: 'grow' }),
     // On a Hub + Scout device the schedule comes from the hub itself.
     dual ? null : h('button', { class: 'btn small', onclick: openSchedule }, 'Schedule'),
-    h('button', { class: 'btn small', onclick: openSaved }, 'Saved'),
+    h('button', { class: 'btn small', onclick: openSaved }, 'Show'),
     h('button', { class: 'btn small', onclick: openSettings }, '⚙'),
     dual ? h('button', { class: 'btn small primary', onclick: goHub }, 'Hub ▶') : null,
     homeButton(okToLeave));
@@ -193,11 +193,11 @@ async function doSave(show) {
 }
 
 // Save without the QR: confirm, and offer the next match. The hub can get it later
-// from Saved (one match, or all of them as one code).
+// from Show (one match, or all of them as one code).
 function savedOnly(rec, m) {
   const close = modal(`${m.label} · Team ${rec.t}`, h('div', {},
     h('p', { class: 'center big-ok' }, '✓ Saved'),
-    h('p', { class: 'muted center' }, 'Show it to the hub later from Saved, or edit it any time with ◀.')),
+    h('p', { class: 'muted center' }, 'Show it to the hub later with the Show button, or edit it any time with ◀.')),
   {
     onClose: () => render(),
     actions: [m.last
@@ -220,7 +220,7 @@ function goHub() {
 function savedToHub(rec, m) {
   const close = modal(`${m.label} · Team ${rec.t}`, h('div', {},
     h('p', { class: 'center big-ok' }, '✓ Saved to the hub'),
-    h('p', { class: 'muted center' }, 'Edit it any time from Saved or with ◀.')),
+    h('p', { class: 'muted center' }, 'Edit it any time from Show or with ◀.')),
   {
     onClose: () => render(),
     actions: [
@@ -234,7 +234,7 @@ function showRecordQR(recs, title, offerNext = false) {
   const box = h('div', { class: 'qr-box' });
   let stop;
   const close = modal(title, h('div', {},
-    h('p', { class: 'muted center' }, 'Show this to the hub to scan. You can show it again later from Saved.'), box),
+    h('p', { class: 'muted center' }, 'Show this to the hub to scan. You can show it again later from Show.'), box),
   {
     onClose: () => { stop && stop(); render(); },
     actions: offerNext ? [h('button', { class: 'btn primary big wide', onclick: () => { stop && stop(); close(); step(1); } }, 'Next match ▶')] : [],
