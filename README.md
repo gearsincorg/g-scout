@@ -15,8 +15,9 @@ Why QR codes: Competition Manual rule **E301** bans teams from running their own
 - **Scouts** (4 devices, one per schedule slot: Red 1, Red 2, Blue 1, Blue 2). Each scout
   picks a slot once. The header fills itself from the schedule, e.g. `Q12 · Blue 1 · Team 14523`.
   Red 1 is just the first red team listed for the match, not a place on the field, so scouts
-  find their robot by **team number**. Fill in the form, tap **Save & show QR**, let the hub
-  scan it, then tap **Next match**. ◀ ▶ step through matches, and opening a saved match edits it.
+  find their robot by **team number**. Fill in the form, tap **Save & Show**, let the hub
+  scan it, then tap **Next match**. **Save** (on the right) saves without showing the code,
+  for when the hub isn't ready; send it later from **Saved**. ◀ ▶ step through matches, and opening a saved match edits it.
   The team box can be overridden for replays, surrogates and playoffs.
 - **Hub** (one device, a tablet or laptop with a camera):
   - **Scan**: scan scouts' codes. Scanning twice is harmless. An edited record replaces the older copy.

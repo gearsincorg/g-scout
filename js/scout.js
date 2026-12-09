@@ -117,8 +117,10 @@ function render() {
       h('h2', {}, sec.title, sec.sub ? h('span', { class: 'muted' }, ' ', sec.sub) : null),
       pairRows(sec.fields.map(f => [f, fieldEl(f, cur.d, changed)])))));
 
-  const saveBtn = h('button', { class: 'btn primary big wide', onclick: doSave }, cur.rec ? 'Save changes & show QR' : 'Save & show QR');
-  clear(root).append(head, h('div', { class: 'page' }, tools, form, h('div', { class: 'save-bar' }, saveBtn)));
+  // Save & Show: save, then the QR for the hub. Save: save, confirm, offer the next match.
+  const saveShow = h('button', { class: 'btn primary big grow', onclick: () => doSave(true) }, 'Save & Show');
+  const saveOnly = h('button', { class: 'btn primary big grow', onclick: () => doSave(false) }, 'Save');
+  clear(root).append(head, h('div', { class: 'page' }, tools, form, h('div', { class: 'save-bar' }, saveShow, saveOnly)));
   // The coloured sections snap to just under the sticky header when a scroll ends near one.
   document.documentElement.style.scrollPaddingTop = head.offsetHeight + 8 + 'px';
   window.scrollTo(0, 0);
@@ -176,7 +178,7 @@ function fieldEl(f, d, changed) {
   return h('div', {}, 'Unknown field type ' + f.type);
 }
 
-async function doSave() {
+async function doSave(show) {
   const m = cur.m;
   if (!cur.team) { toast('Enter the team number first', 'err'); return; }
   const rec = {
@@ -186,7 +188,22 @@ async function doSave() {
   await db.putRecord(rec);
   cur.rec = rec; dirty = false;
   if (dual) savedToHub(rec, m);
-  else showRecordQR([rec], `${m.label} · Team ${rec.t}`, !m.last);
+  else if (show) showRecordQR([rec], `${m.label} · Team ${rec.t}`, !m.last);
+  else savedOnly(rec, m);
+}
+
+// Save without the QR: confirm, and offer the next match. The hub can get it later
+// from Saved (one match, or all of them as one code).
+function savedOnly(rec, m) {
+  const close = modal(`${m.label} · Team ${rec.t}`, h('div', {},
+    h('p', { class: 'center big-ok' }, '✓ Saved'),
+    h('p', { class: 'muted center' }, 'Show it to the hub later from Saved, or edit it any time with ◀.')),
+  {
+    onClose: () => render(),
+    actions: [m.last
+      ? h('button', { class: 'btn primary big wide', onclick: () => close() }, 'Done')
+      : h('button', { class: 'btn primary big wide', onclick: () => { close(); step(1); } }, 'Next match ▶')],
+  });
 }
 
 function okToLeave() {
